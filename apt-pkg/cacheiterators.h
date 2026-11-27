@@ -567,6 +567,8 @@ constexpr pkgCache::PkgIterator pkgCache::GrpIterator::PackageList() const noexc
        {return PkgIterator(*Owner,Owner->PkgP + S->FirstPackage);}
        constexpr pkgCache::VerIterator pkgCache::GrpIterator::VersionsInSource() const noexcept
        {
+	  if (end())
+	     return VerIterator(*Owner);
 	  return VerIterator(*Owner, Owner->VerP + S->VersionsInSource);
        }
 constexpr pkgCache::VerIterator pkgCache::PkgIterator::VersionList() const noexcept
