@@ -1068,9 +1068,7 @@ struct APT_HIDDEN simple_buffer {							/*{{{*/
    unsigned long long bufferend = 0;
    char *buffer = nullptr;
 
-   simple_buffer() {
-      reset(4096);
-   }
+   simple_buffer() = default;
    ~simple_buffer() {
       delete[] buffer;
    }
@@ -1189,7 +1187,7 @@ public:
       while (Size > 0) {
 	 if (buffer.empty() == true)
 	 {
-	    buffer.reset();
+	    buffer.reset(APT_BUFFER_SIZE);
 	    unsigned long long actualread = 0;
 	    if (filefd->Read(buffer.getend(), buffer.free(), &actualread) == false)
 	       return nullptr;
@@ -1397,8 +1395,11 @@ public:
    {
       // Optimisation: If the buffer is empty and we have more to write than
       // would fit in the buffer (or equal number of bytes), write directly.
-      if (writebuffer.empty() == true && Size >= writebuffer.free())
+      if (writebuffer.empty() == true && Size >= APT_BUFFER_SIZE)
 	 return wrapped->InternalWrite(From, Size);
+
+      if (writebuffer.buffersize_max == 0)
+	 writebuffer.reset(APT_BUFFER_SIZE);
 
       // Write as much into the buffer as possible and then flush if needed
       auto written = writebuffer.write(From, Size);
@@ -1467,6 +1468,8 @@ public:
 	 gz = gzdopen(iFd, "w");
       else
 	 gz = gzdopen(iFd, "r");
+      if (gz != nullptr)
+	 gzbuffer(gz, APT_BUFFER_SIZE);
       filefd->Flags |= FileFd::Compressed;
       return gz != nullptr;
    }
