@@ -59,6 +59,18 @@ The following information may help to resolve the situation:
 
 The following packages have unmet dependencies:'
 
+solvererror() {
+	if [ "$APT_SOLVER" = 'internal' ]; then
+		echo 'E: Unable to correct problems, you have held broken packages.'
+	else
+		printf '%s\n' 'E: Unable to satisfy dependencies. Reached two conflicting assignments:' \
+			"   1. $1 is selected for install" \
+			"   2. $2" \
+			'      but none of the choices are installable:' \
+			"      $3"
+	fi
+}
+
 for binary in 'aptget' 'apt'; do
 	for method in 'upgrade' 'dist-upgrade'; do
 		for solver in 'internal' 'apt'; do
@@ -157,6 +169,7 @@ The solver encountered an error of type: ERR_UNSOLVABLE
 The following information might help you to understand what is wrong:
 The following packages have unmet dependencies:
  cool-webapp : Depends: httpd (>= 4)
+$(solvererror 'cool-webapp:amd64=4' 'cool-webapp:amd64 Depends httpd (>= 4)' '- foreign-webserver:i386=4 is not selected for install')
 
 $SOMEPACKAGESCOULDNOT
  cool-webapp : Depends: httpd (>= 4)
@@ -196,6 +209,7 @@ The solver encountered an error of type: ERR_UNSOLVABLE
 The following information might help you to understand what is wrong:
 The following packages have unmet dependencies:
  baz : Depends: bar but it is not installable
+$(solvererror 'baz:amd64=1' 'baz:amd64=1 Depends bar' '[no choices]')
 
 $SOMEPACKAGESCOULDNOT
  baz : Depends: bar but it is not installable
@@ -254,6 +268,7 @@ The solver encountered an error of type: ERR_UNSOLVABLE
 The following information might help you to understand what is wrong:
 The following packages have unmet dependencies:
  baz-broken:i386 : Depends: bar:amd64 but it is not installable
+$(solvererror 'baz-broken:i386=2' 'baz-broken:i386 Depends bar:amd64' '[no choices]')
 
 $SOMEPACKAGESCOULDNOT
  baz-broken:i386 : Depends: bar:amd64 but it is not installable
@@ -326,6 +341,7 @@ The solver encountered an error of type: ERR_UNSOLVABLE
 The following information might help you to understand what is wrong:
 The following packages have unmet dependencies:
  needsnext3:i386 : Depends: next3:i386 (>= 2) but it is not installable
+$(solvererror 'needsnext3:i386=2' 'needsnext3:i386 Depends next3:i386 (>= 2)' '[no choices]')
 
 $SOMEPACKAGESCOULDNOT
  needsnext3:i386 : Depends: next3:i386 (>= 2) but it is not installable
@@ -406,6 +422,7 @@ The solver encountered an error of type: ERR_UNSOLVABLE
 The following information might help you to understand what is wrong:
 The following packages have unmet dependencies:
 $TOPDEPENDS
+$(solvererror 'needsselfprov123:amd64=1' 'needsselfprov123:amd64 Depends selfprov (= 3)' '[no choices]')
 
 $SOMEPACKAGESCOULDNOT
  needsselfprov123 : Depends: selfprov (= 1)

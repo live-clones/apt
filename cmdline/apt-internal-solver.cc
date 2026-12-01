@@ -202,6 +202,8 @@ int main(int argc,const char *argv[])					/*{{{*/
 	if (failure.empty() == false) {
 		std::ostringstream broken;
 		ShowBroken(broken, CacheFile, false);
+		_config->Set("APT::Color", false);
+		_error->DumpErrors(broken, GlobalError::ERROR, false);
 		EDSP::WriteError(failure.c_str(), broken.str(), output);
 		return 0;
 	}
