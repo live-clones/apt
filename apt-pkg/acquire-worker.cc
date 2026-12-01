@@ -307,6 +307,18 @@ bool pkgAcquire::Worker::RunMessages()
                break;
             }
 
+	    auto const AltUris = VectorizeString(LookupTag(Message, "Alternate-URIs"), '\n');
+	    if (LookupTag(Message, "New-URI").empty() && AltUris.empty())
+	    {
+	       std::vector<Item *> const ItmOwners = Itm->Owners;
+	       Message.append("\nMessage: Method redirected without a new URI");
+	       OwnerQ->ItemDone(Itm);
+	       Itm = nullptr;
+	       HandleFailure(ItmOwners, Config, Log, Message, false, false);
+	       ItemDone();
+	       break;
+	    }
+
 	    std::string const GotNewURI = LookupTag(Message,"New-URI",URI.c_str());
 	    if (Config->GetSendURIEncoded())
 	       Itm->URI = GotNewURI;
@@ -317,8 +329,6 @@ bool pkgAcquire::Worker::RunMessages()
 	       Itm->URI = tmpuri;
 	    }
 	    auto NewURI = Itm->URI;
-
-	    auto const AltUris = VectorizeString(LookupTag(Message, "Alternate-URIs"), '\n');
 
 	    ItemDone();
 

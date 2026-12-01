@@ -237,6 +237,13 @@ cp rootdir/tmp/testsuccess.output forcedbyhash.output
 testfailure grep "localhost:${APTHTTPPORT}/failure" forcedbyhash.output
 testrundownload 'foo=2'
 
+msgmsg 'A mirror list without a mirror for a file' 'fails'
+rm -f rootdir/var/lib/apt/lists/auxfiles/*_mirror.txt
+echo "http://localhost:${APTHTTPPORT}/redirectme	type:foobar
+" > aptarchive/mirror.txt
+testfailure apt update
+testsuccess grep 'redirected without a new URI' rootdir/tmp/testfailure.output
+
 msgmsg 'The prefix for the mirrorlist is' 'passed on'
 echo 'Dir::Bin::Methods::foo+mirror+file "mirror";
 Dir::Bin::Methods::foo+mirror+http "mirror";
