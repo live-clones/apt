@@ -1,3 +1,33 @@
+apt (3.3.9) unstable; urgency=medium
+
+  [ Johan Walles ]
+  * debian: Let unattended-upgrade decide about battery power
+
+  [ Julian Andres Klode ]
+  * Update SECURITY.md
+  * acquire: Refactor URI decoding
+  * acquire: Avoid scheduler spins for deferred acquire items
+  * Small tweaks to formatting, CI, build, gcc 16 warnings
+  * Introduce a JSON library based on json-c, and use it for writing
+    JSON rather than a hand-written JSON writer.
+  * Sequoia: Disable NIST P-256 on Mar 15, 2027
+  * GnuPG: Disable NIST P-256
+
+  [ Philipp Kern ]
+  * FileFd: Lazily allocate 64 KiB simple_buffer and set gzbuffer size
+
+  [ Gianpiero Carpinelli ]
+  * Fail a redirect that has no target
+
+  [ Paride Legovini ]
+  * EDSP: Include solver errors in failure responses
+
+  [ Mark Coran ]
+  * deblistparser: treat an empty Source field like a missing one
+    (Closes: #1126140)
+
+ -- Julian Andres Klode <jak@debian.org>  Fri, 04 Dec 2026 14:59:33 +0100
+
 apt (3.3.8) unstable; urgency=medium
 
   [ ferreo ]
