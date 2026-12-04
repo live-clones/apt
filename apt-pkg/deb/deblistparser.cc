@@ -204,9 +204,16 @@ bool debListParser::NewVersion(pkgCache::VerIterator &Ver)
       }
 
       std::string_view const pkgname(Start, Stop - Start);
-      // Oh, our group is the wrong one for the source package. Make a new one.
-      if (pkgname != G.Name())
+      // An empty Source field is like no Source field at all: fall back to
+      // the defaults (source package is the binary package). Otherwise we
+      // would create an (unfindable) group with an empty name here.
+      if (pkgname.empty())
       {
+	 G = Ver.ParentPkg().Group();
+      }
+      else if (pkgname != G.Name())
+      {
+	 // Oh, our group is the wrong one for the source package. Make a new one.
 	 if (not NewGroup(G, pkgname))
 	    return false;
       }
