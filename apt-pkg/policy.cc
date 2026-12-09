@@ -41,8 +41,6 @@
 
 using namespace std;
 
-constexpr short NEVER_PIN = std::numeric_limits<short>::min();
-
 struct pkgPolicy::Private
 {
    std::string machineID;

@@ -419,6 +419,7 @@ testsuccessequal "coolstuff:
      1.0 500
         500 file:${tmppath}/aptarchive stable/main all Packages" aptcache policy coolstuff
 
+testfailure aptget satisfy -s --solver 3.0 --no-strict-pinning 'coolstuff (= 2.0~bpo2)'
 
 msgmsg "Check that local-only versions can be pinned correctly (LP: #1821308)"
 echo "Package: coolstuff

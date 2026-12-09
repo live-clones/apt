@@ -36,10 +36,14 @@
 #include <apt-pkg/pkgcache.h>
 #include <apt-pkg/versionmatch.h>
 
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
 
+#ifdef APT_COMPILING_APT
+constexpr short NEVER_PIN = std::numeric_limits<short>::min();
+#endif
 
 class APT_PUBLIC pkgPolicy : public pkgDepCache::Policy
 {
