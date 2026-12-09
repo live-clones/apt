@@ -28,6 +28,7 @@
 #include <apt-pkg/error.h>
 #include <apt-pkg/macros.h>
 #include <apt-pkg/pkgsystem.h>
+#include <apt-pkg/policy.h>
 #include <apt-pkg/version.h>
 
 #include <sstream>
@@ -754,6 +755,15 @@ bool DependencySolver::FromDepCache(pkgDepCache &depcache)
 	       if (not Enqueue(~GetVar(V), {}))
 		  return false;
       }
+   }
+   else
+   {
+      // With relaxed pinning, don't select a "never" pinned version as an alternative.
+      for (auto P = cache.PkgBegin(); not P.end(); P++)
+	 for (auto V = P.VersionList(); not V.end(); ++V)
+	    if (P.CurrentVer() != V && depcache.GetCandidateVersion(P) != V && GetPriority(V) == NEVER_PIN)
+	       if (not Enqueue(~GetVar(V), {}))
+		  return false;
    }
 
    // Clause discovery depends on the manual flag, so we need to set the manual flag first before we discover any packages
