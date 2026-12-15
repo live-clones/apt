@@ -70,7 +70,7 @@ static bool WriteSolution(pkgDepCache &Cache, FileFd &output)		/*{{{*/
    {
       if (Cache[Pkg].Delete() == true)
 	 Okay &= EDSP::WriteSolutionStanza(output, "Remove", Pkg.CurrentVer());
-      else if (Cache[Pkg].NewInstall() == true || Cache[Pkg].Upgrade() == true)
+      else if (Cache[Pkg].NewInstall() == true || Cache[Pkg].Upgrade() == true || Cache[Pkg].Downgrade() == true)
 	 Okay &= EDSP::WriteSolutionStanza(output, "Install", Cache.GetCandidateVersion(Pkg));
       else if (Cache[Pkg].Garbage == true)
 	 Okay &= EDSP::WriteSolutionStanza(output, "Autoremove", Pkg.CurrentVer());
