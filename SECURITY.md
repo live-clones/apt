@@ -31,12 +31,29 @@ On the final page, change the information type from
 Please be aware that Launchpad will send unencrypted
 emails.
 
-## The apt-pkg library security stance
-Please make sure to responsibly disclose any crash or
-memory unsafety inside of apt-pkg. While the library is
-generally not meant to be used on untrusted inputs, and
-we do not commit to security updates for such cases, we
-want to evaluate them on a case-by-case basis.
+## Threat model
+APT's threat model centers around verification
+bypass and sandbox/privilege-boundary escapes.
+
+In scope:
+- Verification bypass (accepting untrusted or tampered packages/metadata)
+- Memory safety issues in `apt-core`
+- Memory safety issues elsewhere if they lead to code execution or privilege escalation
+- Escaping the `_apt` sandbox
+  (note that verification occurs inside the sandbox, compromising a method so
+   it reports false verification results is also in scope)
+
+Out of scope:
+- Denial of service (crashes, OOM, hangs) outside `apt-core`
+- Denial of service inside `apt-core` via resource exhaustion or excessive
+  processing time (such as zip bombs)
+
+Important knowledge (often understood wrong):
+- SRV records do not influence how credentials, proxies,
+  or similar are looked up, or which name is used for TLS
+  purposes
+- SRV records for the target host are ignored if a proxy is used,
+  unless the SRV records concern the proxy itself
 
 ## Writing a report
 In order to allow timely processing of your report:
@@ -45,6 +62,8 @@ In order to allow timely processing of your report:
   the issue, particularly when describing a list of steps
 - If you are able to, construct a failing unit or
   integration test that demonstrates the issue.
+- When including a more complex PoC, make sure the PoC
+  is easy to execute, such as a Dockerfile.
 
 ## Large Language Model policy
 If a Large Language Model (LLM) is being used as part
