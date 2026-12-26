@@ -280,13 +280,13 @@ bool SQVMethod::ExecuteSqv(const std::vector<std::string> &args, std::vector<std
    FileFd sqvout;
    FileFd sqverr;
    if (GetTempFile("apt.sqvout", false, &sqvout) == nullptr)
-      return "Internal error: Cannot create temporary file";
+      return _error->Error("Internal error: Cannot create temporary file");
 
    DEFER([&]
 	 { RemoveFile("CleanSQVOut", sqvout.Name()); });
 
    if (GetTempFile("apt.sqverr", false, &sqverr) == nullptr)
-      return "Internal error: Cannot create temporary file";
+      return _error->Error("Internal error: Cannot create temporary file");
 
    DEFER([&]
 	 { RemoveFile("CleanSQVErr", sqverr.Name()); });
