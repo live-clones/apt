@@ -7,10 +7,14 @@
 #include <apt-pkg/strutl.h>
 
 #include <algorithm>
+#include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
+#include <fcntl.h>
+#include <sys/resource.h>
+#include <unistd.h>
 
 #include "common.h"
 
@@ -396,4 +400,109 @@ TEST(FileUtlTest, FailingAtomic)
    TestFailingAtomicKeepsFile("after-fail", file.Name());
    EXPECT_TRUE(f.Close());
    TestFailingAtomicKeepsFile("closed", file.Name());
+}
+
+TEST(FileUtlTest, CopyFile)
+{
+   std::string const Content(3 * APT_BUFFER_SIZE + 23, 'x');
+   auto const Source = createTemporaryFile("copy-source", Content.c_str());
+   auto const Destination = createTemporaryFile("copy-destination");
+
+   {
+      FileFd From(Source.Name(), FileFd::ReadOnly);
+      FileFd To(Destination.Name(), FileFd::WriteAtomic);
+      ASSERT_TRUE(From.Skip(APT_BUFFER_SIZE));
+      ASSERT_TRUE(CopyFile(From, To));
+      ASSERT_TRUE(To.Close());
+   }
+
+   std::string const Expected = Content.substr(APT_BUFFER_SIZE);
+   std::string Readback(Expected.size(), '\0');
+   unsigned long long Actual = 0;
+   FileFd Copied(Destination.Name(), FileFd::ReadOnly);
+   ASSERT_TRUE(Copied.Read(Readback.data(), Readback.size(), &Actual));
+   EXPECT_EQ(Expected.size(), Actual);
+   EXPECT_EQ(Expected, Readback);
+}
+
+static void ExpectFileContents(std::string const &Filename, std::string const &Expected)
+{
+   std::string Readback(Expected.size(), '\0');
+   unsigned long long Actual = 0;
+   FileFd Copied(Filename, FileFd::ReadOnly);
+   ASSERT_TRUE(Copied.Read(Readback.data(), Readback.size(), &Actual));
+   EXPECT_EQ(Expected.size(), Actual);
+   EXPECT_EQ(Expected, Readback);
+}
+
+TEST(FileUtlTest, CopyFileAfterReadLine)
+{
+   auto const Source = createTemporaryFile("copy-readline-source", "first\nsecond\n");
+   auto const Destination = createTemporaryFile("copy-readline-destination");
+   FileFd From(Source.Name(), FileFd::ReadOnly);
+   char Line[16];
+   ASSERT_STREQ("first\n", From.ReadLine(Line, sizeof(Line)));
+   {
+      FileFd To(Destination.Name(), FileFd::WriteAtomic);
+      ASSERT_TRUE(CopyFile(From, To));
+      ASSERT_TRUE(To.Close());
+   }
+   ExpectFileContents(Destination.Name(), "second\n");
+}
+
+TEST(FileUtlTest, CopyFileAfterBufferedWrite)
+{
+   auto const Source = createTemporaryFile("copy-write-source", "copied\n");
+   auto const Destination = createTemporaryFile("copy-write-destination");
+   FileFd From(Source.Name(), FileFd::ReadOnly);
+   {
+      FileFd To(Destination.Name(), FileFd::WriteOnly | FileFd::Create | FileFd::Empty | FileFd::BufferedWrite);
+      std::string const Prefix = "prefix\n";
+      ASSERT_TRUE(To.Write(Prefix.c_str(), Prefix.size()));
+      ASSERT_TRUE(CopyFile(From, To));
+      ASSERT_TRUE(To.Close());
+   }
+   ExpectFileContents(Destination.Name(), "prefix\ncopied\n");
+}
+
+TEST(FileUtlTest, CopyFileAppend)
+{
+   auto const Source = createTemporaryFile("copy-append-source", "copied\n");
+   auto const Destination = createTemporaryFile("copy-append-destination", "prefix\n");
+   int const fd = open(Destination.Name().c_str(), O_WRONLY | O_APPEND);
+   ASSERT_NE(-1, fd);
+   FileFd From(Source.Name(), FileFd::ReadOnly);
+   {
+      FileFd To;
+      ASSERT_TRUE(To.OpenDescriptor(fd, FileFd::WriteOnly, true));
+      ASSERT_TRUE(CopyFile(From, To));
+      ASSERT_TRUE(To.Close());
+   }
+   ExpectFileContents(Destination.Name(), "prefix\ncopied\n");
+}
+
+TEST(FileUtlTest, CopyFileFailureSetsFailed)
+{
+   std::string const Content(APT_BUFFER_SIZE + 1, 'x');
+   auto const Source = createTemporaryFile("copy-failure-source", Content.c_str());
+   auto const Destination = createTemporaryFile("copy-failure-destination", "original");
+   FileFd From(Source.Name(), FileFd::ReadOnly);
+   FileFd To(Destination.Name(), FileFd::WriteAtomic);
+   To.EraseOnFailure();
+
+   struct rlimit OldLimit;
+   ASSERT_EQ(0, getrlimit(RLIMIT_FSIZE, &OldLimit));
+   struct rlimit Limit = OldLimit;
+   Limit.rlim_cur = 1;
+   auto const OldHandler = signal(SIGXFSZ, SIG_IGN);
+   ASSERT_EQ(0, setrlimit(RLIMIT_FSIZE, &Limit));
+
+   EXPECT_FALSE(CopyFile(From, To));
+   EXPECT_TRUE(To.Failed());
+   EXPECT_TRUE(To.Close());
+   _error->Discard();
+
+   EXPECT_EQ(0, setrlimit(RLIMIT_FSIZE, &OldLimit));
+   signal(SIGXFSZ, OldHandler);
+   ExpectFileContents(Destination.Name(), "original");
 }

@@ -157,6 +157,7 @@ class APT_PUBLIC FileFd
    inline void OpFail() {Flags |= Fail;};
    inline bool Eof() {return (Flags & HitEof) == HitEof;};
    inline bool IsCompressed() {return (Flags & Compressed) == Compressed;};
+   APT_HIDDEN int SafeFd();
    inline std::string &Name() {return FileName;};
    inline void SetFileName(std::string const &name) { FileName = name; };
 

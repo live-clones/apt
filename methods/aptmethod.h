@@ -208,6 +208,9 @@ protected:
       ALLOW(clock_nanosleep);
       ALLOW(clock_nanosleep_time64);
       ALLOW(close);
+#ifdef __NR_copy_file_range
+      ALLOW(copy_file_range);
+#endif
       ALLOW(creat);
       ALLOW(dup);
       ALLOW(dup2);
