@@ -176,6 +176,32 @@ bool CopyFile(FileFd &From,FileFd &To)
 	 From.Failed() == true || To.Failed() == true)
       return false;
 
+#ifdef __linux__
+   // This falls through to the buffered copy below on the first error,
+   // as well as EOF (0 return) to work around some kernel issues.
+   if (auto const FromFd = From.SafeFd(), ToFd = To.SafeFd(); FromFd >= 0 && ToFd >= 0)
+   {
+      // Bound each request to avoid offset overflow and huge-return quirks.
+      constexpr size_t ChunkSize = 1ULL << 30;
+      bool first = true;
+      ssize_t res = 0;
+      do
+      {
+	 res = copy_file_range(FromFd, NULL, ToFd, NULL, ChunkSize, 0);
+	 if (res == -1)
+	 {
+	    if (errno == EINTR)
+	       continue;
+	    if (first)
+	       break;
+	    To.OpFail();
+	    return _error->Errno("copy_file_range", "Failed to copy file from %d to %d", FromFd, ToFd);
+	 }
+	 first = false;
+      } while (res > 0);
+   }
+#endif
+
    // Buffered copy between fds
    std::array<unsigned char, APT_BUFFER_SIZE> Buf;
    unsigned long long ToRead = 0;
@@ -1174,6 +1200,7 @@ public:
       return InternalUnbufferedRead(To, Size);
    }
    virtual ssize_t InternalUnbufferedRead(void * const To, unsigned long long const Size) = 0;
+   virtual int InternalSafeFd() { return -1; }
    virtual bool InternalReadError() { return filefd->FileFdErrno("read",_("Read error")); }
    virtual char * InternalReadLine(char * To, unsigned long long Size)
    {
@@ -2409,6 +2436,10 @@ ssize_t InternalUnbufferedRead(void *const To, unsigned long long const Size) ov
    {
       return lseek(filefd->iFd,0,SEEK_CUR) - buffer.size();
    }
+   int InternalSafeFd() override
+   {
+      return buffer.empty() ? filefd->iFd : -1;
+   }
    unsigned long long InternalSize() override
    {
       return filefd->FileSize();
@@ -2717,6 +2748,16 @@ FileFd::~FileFd()
    Close();
    if (d != NULL)
       d->InternalClose(FileName);
+}
+									/*}}}*/
+// FileFd::SafeFd - Get a descriptor usable for direct I/O		/*{{{*/
+// ---------------------------------------------------------------------
+/* */
+int FileFd::SafeFd()
+{
+   if (iFd < 0 || IsCompressed() || d == nullptr)
+      return -1;
+   return d->InternalSafeFd();
 }
 									/*}}}*/
 // FileFd::Read - Read a bit of the file				/*{{{*/
