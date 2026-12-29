@@ -1,6 +1,9 @@
 [Unit]
 Description=Daily apt upgrade and clean activities
 Documentation=man:apt(8)
+# Image-based systems can ship apt without its state directory, to build other
+# images from. The script fails without it, and /usr is usually read-only there.
+ConditionPathExists=/var/lib/apt
 After=apt-daily.service network.target network-online.target systemd-networkd.service NetworkManager.service connman.service
 
 [Service]
