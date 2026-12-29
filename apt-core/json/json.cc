@@ -210,6 +210,7 @@ auto View::operator==(const View &other) const noexcept -> bool
 auto View::stringify(Format format) const -> std::string
 {
    size_t length = 0;
+   // NOLINTNEXTLINE(bugprone-signed-bitwise): json-c defines its flags as int
    const int flags = (format == Format::Pretty ? JSON_C_TO_STRING_PRETTY : JSON_C_TO_STRING_PLAIN) | JSON_C_TO_STRING_NOSLASHESCAPE;
    const char *const text = json_object_to_json_string_length(handle, flags, &length);
    if (text == nullptr)
@@ -301,7 +302,7 @@ auto Value::parse(std::string_view input) -> std::expected<Value, ParseError>
    // Directly adopt the parser result so we do not need to call put manually on errors
    Value value{json_tokener_parse_ex(tokener.get(), input.data(), static_cast<int>(input.size())), Adopt{}};
    auto parseError = json_tokener_get_error(tokener.get());
-   auto consumed = std::min(json_tokener_get_parse_end(tokener.get()), input.size());
+   const auto consumed = std::min(json_tokener_get_parse_end(tokener.get()), input.size());
 
    // json-c needs a final NUL to finish top-level numbers.
    if (parseError == json_tokener_continue && consumed == input.size())
